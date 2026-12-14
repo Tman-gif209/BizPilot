@@ -80,9 +80,8 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8">
+    <div className="min-h-dvh w-full bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center px-4 py-6 sm:p-6">      <div className="w-full max-w-md">
+        <div className="w-full min-w-0 bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-5 sm:p-8">
 
           <div className="text-center mb-8">
             <img
@@ -91,7 +90,7 @@ export default function Login() {
               className="h-16 mx-auto mb-4"
             />
 
-            <h1 className="text-5xl font-bold text-white">
+            <h1 className="text-3xl sm:text-5xl font-bold text-white">
               BizPilot
             </h1>
 
@@ -119,6 +118,8 @@ export default function Login() {
                 rounded-xl
                 p-3
                 text-white
+                text-base
+                min-h-12
               "
             />
 
@@ -145,6 +146,8 @@ export default function Login() {
                   p-3
                   pr-16
                   text-white
+                  text-base
+                  min-h-12
                 "
               />
 

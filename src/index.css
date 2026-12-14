@@ -1,1 +1,28 @@
 @import "tailwindcss";
+
+html {
+  min-width: 320px;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: #020617;
+}
+
+#root {
+  min-height: 100dvh;
+  min-width: 0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
