@@ -73,10 +73,10 @@ function App() {
     location.pathname === "/reset-password";
 
   return (
-    <div className="flex min-h-screen bg-slate-950">
+    <div className="flex min-h-screen flex-col bg-slate-950 md:flex-row">
       {user && !authPages && <Sidebar />}
 
-      <main className="flex-1">
+      <main className="flex-1 min-w-0 w-full overflow-x-hidden">
         <Routes>
           <Route
             path="/"

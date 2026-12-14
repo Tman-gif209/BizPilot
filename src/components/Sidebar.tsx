@@ -152,7 +152,7 @@ export default function Sidebar() {
 
       <aside
         className={`
-          fixed top-0 left-0 h-full w-80
+          fixed top-0 left-0 h-dvh w-[min(20rem,100vw)] overflow-y-auto
           bg-slate-950
           border-r border-slate-800
           z-50

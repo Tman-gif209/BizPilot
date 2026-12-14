@@ -251,24 +251,25 @@ const [
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white p-6 md:p-10">
+    <div className="min-h-screen min-w-0 bg-slate-950 text-white p-4 sm:p-6 lg:p-10">
 
       {/* HERO */}
 
       <div className="mb-10">
         <div
           className="
-          rounded-3xl
+          rounded-2xl
+          sm:rounded-3xl
           border
           border-slate-800
           bg-gradient-to-r
           from-slate-900
           via-slate-900
           to-blue-950
-          p-8
+          p-5 sm:p-8
         "
         >
-          <h1 className="text-4xl font-bold mb-3">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-3 break-words">
             Welcome back, {fullName} 👋
           </h1>
 
