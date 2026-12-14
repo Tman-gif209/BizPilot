@@ -215,21 +215,33 @@ export async function generateInvoicePdf(
     head: [["Description", "Value"]],
 
     body: [
-      [
-        "Customer",
-        invoice.customerName,
-      ],
-
-      [
-        "Status",
-        invoice.status,
-      ],
-
-      [
-        "Amount",
-        formatRand(invoice.amount),
-      ],
-    ],
+  [
+    "Customer",
+    invoice.customerName,
+  ],
+  [
+    "Status",
+    invoice.status,
+  ],
+  [
+    "Subtotal",
+    formatRand(
+      invoice.subtotal || 0
+    ),
+  ],
+  [
+    "VAT (15%)",
+    formatRand(
+      invoice.vatAmount || 0
+    ),
+  ],
+  [
+    "Total",
+    formatRand(
+      invoice.amount
+    ),
+  ],
+]
 
     theme: "grid",
 
