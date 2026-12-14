@@ -495,6 +495,16 @@ const invoiceNumber =
       amount:
         Number(invoice.amount),
 
+      subtotal:
+        Number(
+      invoice.subtotal || 0
+      ),
+
+      vatAmount:
+        Number(
+        invoice.vat_amount || 0
+      ),
+
       status:
         invoice.status,
 
