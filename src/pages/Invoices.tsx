@@ -16,11 +16,6 @@ interface Invoice {
   due_date?: string;
 }
 
-interface InvoiceItem {
-  description: string;
-  quantity: number;
-  unit_price: number;
-}
 
 export default function Invoices() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
