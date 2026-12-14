@@ -9,6 +9,9 @@ export interface InvoiceData {
   status: string;
   createdAt: string;
 
+  subtotal?: number;
+  vatAmount?: number;
+
   companyName?: string;
   companyEmail?: string;
   companyPhone?: string;
@@ -241,9 +244,9 @@ export async function generateInvoicePdf(
       invoice.amount
     ),
   ],
-]
+],
 
-    theme: "grid",
+theme: "grid",
 
     headStyles: {
       fillColor: BRAND_BLUE,
