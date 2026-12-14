@@ -46,6 +46,19 @@ function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+  if (
+    window.location.hash.includes(
+      "access_token"
+    )
+  ) {
+    window.location.replace(
+      "/reset-password" +
+        window.location.hash
+    );
+  }
+}, []);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
