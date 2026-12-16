@@ -56,85 +56,146 @@ export async function generateInvoicePdf(
   invoice: InvoiceData
 ) {
   const doc = new jsPDF();
+
   try {
-  if (invoice.logoUrl) {
-    const image =
-      await getBase64Image(
-        invoice.logoUrl
+    if (invoice.logoUrl) {
+      const image =
+        await getBase64Image(
+          invoice.logoUrl
+        );
+
+      doc.addImage(
+        image,
+        "PNG",
+        14,
+        10,
+        22,
+        22
       );
+    } else {
+      doc.addImage(
+        logo,
+        "PNG",
+        14,
+        10,
+        22,
+        22
+      );
+    }
+  } catch (error) {
+    console.error(
+      "Logo load failed:",
+      error
+    );
 
     doc.addImage(
-      image,
+      logo,
       "PNG",
       14,
       10,
       22,
       22
     );
-  } else {
-    doc.addImage(
-      logo,
-      "PNG",
-      14,
-      10,
-      18,
-      18
-    );
   }
 
-} catch (error) {
-  console.error(
-    "Logo load failed:",
-    error
+  const BRAND_BLUE: [
+    number,
+    number,
+    number
+  ] = [37, 99, 235];
+
+  const BRAND_DARK: [
+    number,
+    number,
+    number
+  ] = [15, 23, 42];
+
+  const BRAND_GREY: [
+    number,
+    number,
+    number
+  ] = [100, 116, 139];
+
+  /* COMPANY NAME */
+
+  doc.setFontSize(22);
+  doc.setTextColor(
+    ...BRAND_DARK
   );
-
-  doc.addImage(
-    logo,
-    "PNG",
-    14,
-    10,
-    18,
-    18
-  );
-}
-
-  const BRAND_BLUE: [number, number, number] = [
-    37, 99, 235,
-  ];
-
-  const BRAND_DARK: [number, number, number] = [
-    15, 23, 42,
-  ];
-
-  const BRAND_GREY: [number, number, number] = [
-    100, 116, 139,
-  ];
-
-  doc.setFontSize(24);
-  doc.setTextColor(...BRAND_DARK);
 
   doc.text(
-    invoice.companyName || "BizPilot",
-    14,
-    20
+    invoice.companyName ||
+      "BizPilot",
+    42,
+    18
   );
 
-  doc.setDrawColor(...BRAND_BLUE);
-
-  doc.line(14, 25, 196, 25);
+  /* TAGLINE */
 
   doc.setFontSize(10);
-  doc.setTextColor(...BRAND_GREY);
+  doc.setTextColor(
+    ...BRAND_GREY
+  );
 
-  let y = 35;
+  doc.text(
+    "Business Operating System",
+    42,
+    24
+  );
+
+  /* TAX INVOICE TITLE */
+
+  doc.setFontSize(20);
+  doc.setTextColor(
+    ...BRAND_DARK
+  );
+
+  doc.text(
+    "TAX INVOICE",
+    130,
+    22
+  );
+
+  /* DIVIDER */
+
+  doc.setDrawColor(
+    ...BRAND_BLUE
+  );
+
+  doc.setLineWidth(0.5);
+
+  doc.line(
+    14,
+    36,
+    196,
+    36
+  );
+
+  /* COMPANY DETAILS */
+
+  doc.setFontSize(10);
+  doc.setTextColor(
+    ...BRAND_GREY
+  );
+
+  let y = 48;
 
   const addressLines =
-    invoice.companyAddress?.split("\n") || [];
+    invoice.companyAddress?.split(
+      "\n"
+    ) || [];
 
-  addressLines.forEach((line: string) => {
-    doc.text(line, 14, y);
-    y += 6;
-  });
+  addressLines.forEach(
+    (line: string) => {
+      doc.text(
+        line,
+        14,
+        y
+      );
+
+      y += 6;
+    }
+  );
 
   if (invoice.companyEmail) {
     doc.text(
@@ -142,6 +203,7 @@ export async function generateInvoicePdf(
       14,
       y
     );
+
     y += 6;
   }
 
@@ -151,6 +213,7 @@ export async function generateInvoicePdf(
       14,
       y
     );
+
     y += 6;
   }
 
@@ -160,26 +223,28 @@ export async function generateInvoicePdf(
       14,
       y
     );
+
     y += 10;
   }
 
-  doc.setTextColor(...BRAND_DARK);
-  doc.setFontSize(20);
+  /* INVOICE INFO */
 
-  doc.text("TAX INVOICE", 140, 20);
+  doc.setTextColor(
+    ...BRAND_DARK
+  );
 
   doc.setFontSize(11);
 
   doc.text(
     `Invoice #: ${invoice.invoiceNumber}`,
     14,
-    y + 5
+    y + 10
   );
 
   doc.text(
     `Customer: ${invoice.customerName}`,
-    40,
-    y + 15
+    14,
+    y + 20
   );
 
   doc.text(
@@ -187,21 +252,39 @@ export async function generateInvoicePdf(
       invoice.createdAt
     ).toLocaleDateString()}`,
     14,
-    y + 25
+    y + 30
   );
 
-  if (invoice.status === "Paid") {
-    doc.setTextColor(22, 163, 74);
-  } else if (
-    invoice.status === "Overdue"
+  if (
+    invoice.status === "Paid"
   ) {
-    doc.setTextColor(220, 38, 38);
+    doc.setTextColor(
+      22,
+      163,
+      74
+    );
   } else if (
-    invoice.status === "Draft"
+    invoice.status ===
+    "Overdue"
   ) {
-    doc.setTextColor(217, 119, 6);
+    doc.setTextColor(
+      220,
+      38,
+      38
+    );
+  } else if (
+    invoice.status ===
+    "Draft"
+  ) {
+    doc.setTextColor(
+      217,
+      119,
+      6
+    );
   } else {
-    doc.setTextColor(...BRAND_BLUE);
+    doc.setTextColor(
+      ...BRAND_BLUE
+    );
   }
 
   doc.setFontSize(13);
@@ -209,48 +292,60 @@ export async function generateInvoicePdf(
   doc.text(
     invoice.status.toUpperCase(),
     140,
-    y + 15
+    y + 20
   );
 
-  autoTable(doc, {
-    startY: y + 40,
+  /* TABLE */
 
-    head: [["Description", "Value"]],
+  autoTable(doc, {
+    startY: y + 45,
+
+    head: [
+      [
+        "Description",
+        "Value",
+      ],
+    ],
 
     body: [
-  [
-    "Customer",
-    invoice.customerName,
-  ],
-  [
-    "Status",
-    invoice.status,
-  ],
-  [
-    "Subtotal",
-    formatRand(
-      invoice.subtotal || 0
-    ),
-  ],
-  [
-    "VAT (15%)",
-    formatRand(
-      invoice.vatAmount || 0
-    ),
-  ],
-  [
-    "Total",
-    formatRand(
-      invoice.amount
-    ),
-  ],
-],
+      [
+        "Customer",
+        invoice.customerName,
+      ],
+      [
+        "Status",
+        invoice.status,
+      ],
+      [
+        "Subtotal",
+        formatRand(
+          invoice.subtotal || 0
+        ),
+      ],
+      [
+        "VAT (15%)",
+        formatRand(
+          invoice.vatAmount || 0
+        ),
+      ],
+      [
+        "Total",
+        formatRand(
+          invoice.amount
+        ),
+      ],
+    ],
 
-theme: "grid",
+    theme: "grid",
 
     headStyles: {
-      fillColor: BRAND_BLUE,
-      textColor: [255, 255, 255],
+      fillColor:
+        BRAND_BLUE,
+      textColor: [
+        255,
+        255,
+        255,
+      ],
       fontStyle: "bold",
     },
 
@@ -260,16 +355,24 @@ theme: "grid",
     },
 
     alternateRowStyles: {
-      fillColor: [245, 247, 250],
+      fillColor: [
+        245,
+        247,
+        250,
+      ],
     },
   });
+
+  /* FOOTER */
 
   const pageHeight =
     doc.internal.pageSize.getHeight();
 
-  doc.setTextColor(...BRAND_GREY);
-
   doc.setFontSize(9);
+
+  doc.setTextColor(
+    ...BRAND_GREY
+  );
 
   doc.text(
     "Generated by BizPilot",
