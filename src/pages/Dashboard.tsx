@@ -12,6 +12,17 @@ import { supabase } from "../services/supabase";
 import { formatCurrency } from "../utils/currency";
 import { Link } from "react-router-dom";
 
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+} from "recharts";
+
 interface Activity {
   id: number;
   action: string;
@@ -62,6 +73,41 @@ const [
   recentInvoices,
   setRecentInvoices,
 ] = useState<RecentInvoice[]>([]);
+
+const [monthlyData, setMonthlyData] = useState<
+  {
+    month: string;
+    revenue: number;
+    expenses: number;
+    profit: number;
+  }[]
+>([]);
+
+const invoiceStatusData = [
+  {
+    name: "Paid",
+    value: paidRevenue,
+  },
+  {
+    name: "Outstanding",
+    value: outstandingRevenue,
+  },
+  {
+    name: "Overdue",
+    value: overdueRevenue,
+  },
+];
+
+
+const revenueTrendData =
+  monthlyData;
+
+const chartColours = [
+  "#22c55e",
+  "#f59e0b",
+  "#ef4444",
+];
+
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -121,6 +167,30 @@ const [
           .from("expenses")
           .select("*")
           .eq("user_id", user?.id);
+
+      const expenseCategoryData =
+        Object.values(
+          expensesData?.reduce(
+        (acc: any, expense: any) => {
+        const category =
+          expense.category || "Other";
+
+        if (!acc[category]) {
+          acc[category] = {
+            name: category,
+            value: 0,
+          };
+        }
+
+        acc[category].value += Number(
+          expense.amount || 0
+        );
+
+        return acc;
+      },
+      {}
+    ) || {}
+  );
 
       const { data: leadsData } =
         await supabase
@@ -201,6 +271,65 @@ const [
             0
           ) || 0;
 
+const monthMap: Record<
+  string,
+  {
+    revenue: number;
+    expenses: number;
+  }
+> = {};
+
+invoicesData?.forEach((invoice) => {
+  const month = new Date(
+    invoice.created_at
+  ).toLocaleDateString("en-ZA", {
+    month: "short",
+  });
+
+  if (!monthMap[month]) {
+    monthMap[month] = {
+      revenue: 0,
+      expenses: 0,
+    };
+  }
+
+  monthMap[month].revenue += Number(
+    invoice.amount || 0
+  );
+});
+
+expensesData?.forEach((expense) => {
+  const month = new Date(
+    expense.created_at
+  ).toLocaleDateString("en-ZA", {
+    month: "short",
+  });
+
+  if (!monthMap[month]) {
+    monthMap[month] = {
+      revenue: 0,
+      expenses: 0,
+    };
+  }
+
+  monthMap[month].expenses += Number(
+    expense.amount || 0
+  );
+});
+
+const chartData = Object.entries(
+  monthMap
+).map(([month, values]) => ({
+  month,
+  revenue: values.revenue,
+  expenses: values.expenses,
+  profit:
+    values.revenue -
+    values.expenses,
+}));
+
+  
+      setMonthlyData(chartData);
       setCustomers(customersData?.length || 0);
       setRevenue(totalRevenue);
       setExpenses(totalExpenses);
@@ -492,6 +621,88 @@ const [
           </div>
         </div>
       </div>
+      <div className="grid lg:grid-cols-2 gap-6 mb-10">
+
+  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+    <h2 className="text-xl font-bold mb-6">
+      Business Performance
+    </h2>
+
+    <div style={{ width: "100%", height: 320 }}>
+      <ResponsiveContainer>
+        <LineChart data={revenueTrendData}>
+          <Tooltip />
+          <Legend />
+          <Line
+            type="monotone"
+            dataKey="revenue"
+            stroke="#22c55e"
+            strokeWidth={3}
+          />
+          <Line
+            type="monotone"
+            dataKey="expenses"
+            stroke="#ef4444"
+            strokeWidth={3}
+          />
+          <Line
+            type="monotone"
+            dataKey="profit"
+            stroke="#06b6d4"
+            strokeWidth={3}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  </div>
+
+  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+    <h2 className="text-xl font-bold mb-6">
+      Invoice Status
+    </h2>
+
+    <div style={{ width: "100%", height: 320 }}>
+      <ResponsiveContainer>
+        <PieChart>
+          <Pie
+            data={invoiceStatusData}
+            cx="50%"
+            cy="50%"
+            innerRadius={70}
+            outerRadius={110}
+            paddingAngle={5}
+            dataKey="value"
+          >
+            {invoiceStatusData.map(
+              (_, index) => (
+                <Cell
+                  key={index}
+                  fill={
+                    chartColours[index]
+                  }
+                />
+              )
+            )}
+          </Pie>
+
+          <Legend />
+          <Tooltip />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+  <h2 className="text-xl font-bold mb-6">
+    Expense Categories
+  </h2>
+
+  <p className="text-slate-400">
+    Coming next...
+  </p>
+</div>
+
+  </div>
+
+</div>
 
       {/* RECENT ACTIVITY */}
 
