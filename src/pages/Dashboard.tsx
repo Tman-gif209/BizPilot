@@ -12,16 +12,6 @@ import { supabase } from "../services/supabase";
 import { formatCurrency } from "../utils/currency";
 import { Link } from "react-router-dom";
 
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  Legend,
-} from "recharts";
 
 interface Activity {
   id: number;
@@ -74,53 +64,6 @@ const [
   setRecentInvoices,
 ] = useState<RecentInvoice[]>([]);
 
-const [monthlyData, setMonthlyData] = useState<
-  {
-    month: string;
-    revenue: number;
-    expenses: number;
-    profit: number;
-  }[]
->([]);
-
-const [expenseChartData, setExpenseChartData] = useState<
-  {
-    name: string;
-    value: number;
-  }[]
->([]);
-
-const invoiceStatusData = [
-  {
-    name: "Paid",
-    value: paidRevenue,
-  },
-  {
-    name: "Outstanding",
-    value: outstandingRevenue,
-  },
-  {
-    name: "Overdue",
-    value: overdueRevenue,
-  },
-];
-
-const [profitMargin, setProfitMargin] =
-  useState("0");
-
-
-const revenueTrendData =
-  monthlyData;
-
-const chartColours = [
-  "#22c55e",
-  "#f59e0b",
-  "#ef4444",
-  "#3b82f6",
-  "#8b5cf6",
-  "#14b8a6",
-  "#f97316",
-];
 
 
   const [loading, setLoading] = useState(true);
@@ -182,30 +125,6 @@ const chartColours = [
           .select("*")
           .eq("user_id", user?.id);
 
-      const expenseCategoryData =
-        Object.values(
-          expensesData?.reduce(
-        (acc: any, expense: any) => {
-        const category =
-          expense.category || "Other";
-
-        if (!acc[category]) {
-          acc[category] = {
-            name: category,
-            value: 0,
-          };
-        }
-
-        acc[category].value += Number(
-          expense.amount || 0
-        );
-
-        return acc;
-      },
-      {}
-    ) || {}
-  );
-
       const { data: leadsData } =
         await supabase
           .from("leads")
@@ -236,15 +155,6 @@ const chartColours = [
           0
         ) || 0;
 
-      const profitMargin =
-        totalRevenue > 0
-          ? (
-              ((totalRevenue -
-              totalExpenses) /
-              totalRevenue) *
-              100
-          ).toFixed(1)
-        : "0";
 
       const paidRevenueTotal =
         invoicesData
@@ -295,72 +205,6 @@ const chartColours = [
             0
           ) || 0;
 
-const monthMap: Record<
-  string,
-  {
-    revenue: number;
-    expenses: number;
-  }
-> = {};
-
-invoicesData?.forEach((invoice) => {
-  const month = new Date(
-    invoice.created_at
-  ).toLocaleDateString("en-ZA", {
-    month: "short",
-  });
-
-  if (!monthMap[month]) {
-    monthMap[month] = {
-      revenue: 0,
-      expenses: 0,
-    };
-  }
-
-  monthMap[month].revenue += Number(
-    invoice.amount || 0
-  );
-});
-
-expensesData?.forEach((expense) => {
-  const month = new Date(
-    expense.created_at
-  ).toLocaleDateString("en-ZA", {
-    month: "short",
-  });
-
-  if (!monthMap[month]) {
-    monthMap[month] = {
-      revenue: 0,
-      expenses: 0,
-    };
-  }
-
-  monthMap[month].expenses += Number(
-    expense.amount || 0
-  );
-});
-
-const chartData = Object.entries(
-  monthMap
-).map(([month, values]) => ({
-  month,
-  revenue: values.revenue,
-  expenses: values.expenses,
-  profit:
-    values.revenue -
-    values.expenses,
-}));
-
-  
-      setMonthlyData(chartData);
-      setExpenseChartData(
-        expenseCategoryData as {
-          name: string;
-          value: number;
-        }[]
-      );
-      setProfitMargin(profitMargin); 
       setCustomers(customersData?.length || 0);
       setRevenue(totalRevenue);
       setExpenses(totalExpenses);
@@ -666,226 +510,66 @@ const chartData = Object.entries(
           </div>
         </div>
       </div>
-      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
-
-  <div className="bg-slate-900 rounded-3xl p-5">
-    <p className="text-slate-400">
-      Profit Margin
-    </p>
-    <p className="text-3xl font-bold text-green-400">
-      {profitMargin}%
-    </p>
-  </div>
-
-  <div className="bg-slate-900 rounded-3xl p-5">
-    <p className="text-slate-400">
-      Active Leads
-    </p>
-    <p className="text-3xl font-bold text-cyan-400">
-      {pipelineValue > 0 ? "✓" : "0"}
-    </p>
-  </div>
-
-  <div className="bg-slate-900 rounded-3xl p-5">
-    <p className="text-slate-400">
-      Paid Revenue
-    </p>
-    <p className="text-3xl font-bold text-green-400">
-      {formatCurrency(paidRevenue)}
-    </p>
-  </div>
-
-  <div className="bg-slate-900 rounded-3xl p-5">
-    <p className="text-slate-400">
-      Outstanding
-    </p>
-    <p className="text-3xl font-bold text-orange-400">
-      {formatCurrency(outstandingRevenue)}
-    </p>
-  </div>
-
-</div>
-      <div className="grid lg:grid-cols-3 gap-6 mb-10">
-
-  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-    <h2 className="text-xl font-bold mb-6">
-      Business Performance
-    </h2>
-
-    <div style={{ width: "100%", height: 320 }}>
-      <ResponsiveContainer>
-        <LineChart data={revenueTrendData}>
-          <Tooltip />
-          <Legend />
-          <Line
-            type="monotone"
-            dataKey="revenue"
-            stroke="#22c55e"
-            strokeWidth={3}
-          />
-          <Line
-            type="monotone"
-            dataKey="expenses"
-            stroke="#ef4444"
-            strokeWidth={3}
-          />
-          <Line
-            type="monotone"
-            dataKey="profit"
-            stroke="#06b6d4"
-            strokeWidth={3}
-          />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
-  </div>
-
-  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-    <h2 className="text-xl font-bold mb-6">
-      Invoice Status
-    </h2>
-
-    <div style={{ width: "100%", height: 320 }}>
-      <ResponsiveContainer>
-        <PieChart>
-          <Pie
-            data={invoiceStatusData}
-            cx="50%"
-            cy="50%"
-            innerRadius={70}
-            outerRadius={110}
-            paddingAngle={5}
-            dataKey="value"
-            >
-            {invoiceStatusData.map(
-              (_, index) => (
-                <Cell
-                  key={index}
-                  fill={
-                    chartColours[index]
-                  }
-                />
-              )
-            )}
-          </Pie>
-
-          <Legend />
-          <Tooltip />
-        </PieChart>
-      </ResponsiveContainer>
-    </div>
-
-  </div>
-  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-  <h2 className="text-xl font-bold mb-6">
-    Expense Categories
-  </h2>
-
-  <div
-    style={{
-      width: "100%",
-      height: 320,
-    }}
-  >
-    <ResponsiveContainer>
-      <PieChart>
-        <Pie
-  data={expenseChartData}
-  cx="50%"
-  cy="50%"
-  outerRadius={110}
-  dataKey="value"
-  label={({ name, value }) =>
-    `${name}: ${formatCurrency(
-      Number(value)
-    )}`
-  }
->
-          {expenseChartData.map(
-            (_, index) => (
-              <Cell
-                key={index}
-                fill={
-                  chartColours[
-                    index %
-                      chartColours.length
-                  ]
-                }
-              />
-            )
-          )}
-        </Pie>
-
-        <Tooltip
-          formatter={(value) =>
-            formatCurrency(Number(value || 0))
-          }
-        />
-        <Legend />
-      </PieChart>
-    </ResponsiveContainer>
-  </div>
-</div>
-
-</div>
 
       {/* RECENT ACTIVITY */}
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-        <div className="flex items-center gap-2 mb-6">
-          <TrendingUp />
-          <h2 className="text-2xl font-bold">
-            Recent Activity
-          </h2>
+<div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 mb-8">
+  <div className="flex items-center gap-2 mb-6">
+    <TrendingUp />
+    <h2 className="text-2xl font-bold">
+      Recent Activity
+    </h2>
+  </div>
+
+  {activities.length === 0 ? (
+    <div className="text-slate-500 py-12 text-center">
+      No recent activity yet.
+    </div>
+  ) : (
+    <div className="space-y-4">
+      {activities.map((activity) => (
+        <div
+          key={activity.id}
+          className="
+            flex
+            items-start
+            gap-4
+            p-4
+            rounded-2xl
+            bg-slate-800
+          "
+        >
+          <div className="mt-1 text-lg">
+            {activity.action.includes("Customer")
+              ? "👥"
+              : activity.action.includes("Invoice")
+              ? "📄"
+              : activity.action.includes("Expense")
+              ? "💸"
+              : activity.action.includes("Lead")
+              ? "🎯"
+              : activity.action.includes("Task")
+              ? "✅"
+              : "📌"}
+          </div>
+
+          <div>
+            <p className="font-medium">
+              {activity.action}
+            </p>
+
+            <p className="text-sm text-slate-400">
+              {new Date(
+                activity.created_at
+              ).toLocaleString()}
+            </p>
+          </div>
         </div>
-
-        {activities.length === 0 ? (
-          <div className="text-slate-500 py-12 text-center">
-            No recent activity yet.
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {activities.map((activity) => (
-              <div
-                key={activity.id}
-                className="
-                  flex
-                  items-start
-                  gap-4
-                  p-4
-                  rounded-2xl
-                  bg-slate-800
-                "
-              >
-                <div className="mt-1 text-lg">
-                  {activity.action.includes("Customer")
-                  ? "👥"
-                  : activity.action.includes("Invoice")
-                  ? "📄"
-                  : activity.action.includes("Expense")
-                  ? "💸"
-                  : activity.action.includes("Lead")
-                  ? "🎯"
-                  : activity.action.includes("Task")
-                  ? "✅"
-                  : "📌"}
-                </div>
-                <div>
-                  <p className="font-medium">
-                    {activity.action}
-                  </p>
-
-                  <p className="text-sm text-slate-400">
-                    {new Date(
-                      activity.created_at
-                    ).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      ))}
+    </div>
+  )}
+</div>
+    
       <div className="grid lg:grid-cols-2 gap-6 mt-8">
 
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
