@@ -114,21 +114,26 @@ export default function Leads() {
     return;
   }
 
-  const { error } = await supabase
-    .from("customers")
-    .insert([
-      {
-        name: lead.name,
-        email: lead.email,
-        status: "Active",
-      },
-    ]);
+const {
+  data: { user },
+} = await supabase.auth.getUser();
 
-  if (error) {
-    console.error(error);
-    alert("Failed to convert lead");
-    return;
-  }
+await supabase
+  .from("customers")
+  .insert([
+    {
+      name: lead.name,
+      email: lead.email,
+      status: "Active",
+      user_id: user?.id,
+    },
+  ]);
+
+if (error) {
+  console.error(error);
+  alert("Failed to convert lead");
+  return;
+}
 
   await supabase
     .from("leads")

@@ -31,27 +31,36 @@ export default function Tasks() {
   }
 
   async function addTask() {
-    if (!title) {
-      alert("Please enter a task");
-      return;
-    }
+  if (!title) {
+    alert("Please enter a task");
+    return;
+  }
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-    await supabase.from("tasks").insert([
+  await supabase.from("tasks").insert([
+    {
+      title,
+      status: "Pending",
+      user_id: user?.id,
+    },
+  ]);
+
+  await supabase
+    .from("activities")
+    .insert([
       {
-        title,
-        status: "Pending",
+        action: `Task created: ${title}`,
         user_id: user?.id,
       },
     ]);
 
-    setTitle("");
-    setShowModal(false);
-    loadTasks();
-  }
+  setTitle("");
+  setShowModal(false);
+  loadTasks();
+}
 
   async function toggleTask(task: Task) {
     const newStatus =

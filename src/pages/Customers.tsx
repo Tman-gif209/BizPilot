@@ -88,6 +88,7 @@ export default function Customers() {
         .insert([
           {
             action: `Customer created: ${name}`,
+            user_id: user?.id,
           },
       ]);
 

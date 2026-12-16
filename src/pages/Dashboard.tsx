@@ -132,6 +132,7 @@ const [
         await supabase
           .from("activities")
           .select("*")
+          .eq("user_id", user?.id)
           .order("created_at", {
             ascending: false,
           })
