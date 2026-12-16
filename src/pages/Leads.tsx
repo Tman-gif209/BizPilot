@@ -118,7 +118,7 @@ const {
   data: { user },
 } = await supabase.auth.getUser();
 
-await supabase
+const { error } = await supabase
   .from("customers")
   .insert([
     {
@@ -145,10 +145,6 @@ if (error) {
   alert(
     "Lead successfully converted to customer!"
   );
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   await supabase
     .from("activities")
