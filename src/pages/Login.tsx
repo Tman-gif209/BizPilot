@@ -37,8 +37,27 @@ export default function Login() {
       return;
     }
 
-    navigate("/dashboard");
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const { data: settings } = await supabase
+      .from("company_settings")
+      .select("*")
+      .eq("user_id", user?.id)
+      .maybeSingle();
+
+    const profileComplete =
+      settings?.company_name &&
+      settings?.email &&
+      settings?.phone;
+
+    if (!profileComplete) {
+      navigate("/settings");
+    } else {
+      navigate("/dashboard");
   }
+}
 
   async function handleForgotPassword() {
     if (!email) {
@@ -229,4 +248,4 @@ export default function Login() {
       </div>
     </div>
   );
-}
+  }

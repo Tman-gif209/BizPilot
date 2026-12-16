@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabase";
 
 export default function Settings() {
+  const navigate = useNavigate();
+
   const [loading, setLoading] =
     useState(false);
 
@@ -166,8 +169,21 @@ export default function Settings() {
         error.message ||
           "Failed to save settings."
       );
+      navigate("/dashboard");
+
     } finally {
       setLoading(false);
+      if (
+  !form.company_name ||
+  !form.email ||
+  !form.phone
+) {
+  alert(
+    "Please complete Company Name, Email and Phone Number."
+  );
+  setLoading(false);
+  return;
+}
     }
   }
 
