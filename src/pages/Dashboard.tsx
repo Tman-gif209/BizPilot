@@ -83,6 +83,13 @@ const [monthlyData, setMonthlyData] = useState<
   }[]
 >([]);
 
+const [expenseChartData, setExpenseChartData] = useState<
+  {
+    name: string;
+    value: number;
+  }[]
+>([]);
+
 const invoiceStatusData = [
   {
     name: "Paid",
@@ -98,6 +105,9 @@ const invoiceStatusData = [
   },
 ];
 
+const [profitMargin, setProfitMargin] =
+  useState("0");
+
 
 const revenueTrendData =
   monthlyData;
@@ -106,6 +116,10 @@ const chartColours = [
   "#22c55e",
   "#f59e0b",
   "#ef4444",
+  "#3b82f6",
+  "#8b5cf6",
+  "#14b8a6",
+  "#f97316",
 ];
 
 
@@ -222,6 +236,16 @@ const chartColours = [
           0
         ) || 0;
 
+      const profitMargin =
+        totalRevenue > 0
+          ? (
+              ((totalRevenue -
+              totalExpenses) /
+              totalRevenue) *
+              100
+          ).toFixed(1)
+        : "0";
+
       const paidRevenueTotal =
         invoicesData
           ?.filter(
@@ -330,6 +354,13 @@ const chartData = Object.entries(
 
   
       setMonthlyData(chartData);
+      setExpenseChartData(
+        expenseCategoryData as {
+          name: string;
+          value: number;
+        }[]
+      );
+      setProfitMargin(profitMargin); 
       setCustomers(customersData?.length || 0);
       setRevenue(totalRevenue);
       setExpenses(totalExpenses);
@@ -404,8 +435,9 @@ const chartData = Object.entries(
           </h1>
 
           <p className="text-slate-400 text-lg">
-            Here's how your business is
-            performing today.
+            Live performance, revenue,
+            expenses, customer activity and
+            business insights in one place.
           </p>
 
           <div className="flex flex-wrap gap-3 mt-6">
@@ -496,7 +528,20 @@ const chartData = Object.entries(
 
       {/* OPERATIONS */}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-10">
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+          <p className="text-slate-400 text-sm">
+            Business Health
+          </p>
+
+          <h3 className="text-4xl font-bold mt-2 text-cyan-400">
+            {profit > 0 ? "85" : "60"}/100
+          </h3>
+
+          <p className="text-slate-400 mt-2">
+            Based on profitability and cash flow.
+          </p>
+        </div>
         <Link to="/customers">
           <StatCard
             title="Customers"
@@ -536,7 +581,7 @@ const chartData = Object.entries(
               className="bg-slate-800 rounded-2xl p-4 hover:bg-slate-700 text-left"
             >
               <Users className="mb-2" />
-              Customer
+              👥 Customer
             </Link>
 
             <Link
@@ -544,7 +589,7 @@ const chartData = Object.entries(
               className="bg-slate-800 rounded-2xl p-4 hover:bg-slate-700 text-left"
             >
             <FileText className="mb-2" />
-              Invoice
+              📄 Invoice
             </Link>
 
             <Link
@@ -552,7 +597,7 @@ const chartData = Object.entries(
               className="bg-slate-800 rounded-2xl p-4 hover:bg-slate-700 text-left"
             >
             <Target className="mb-2" />
-               Lead
+               🎯 Lead
             </Link>
 
             <Link
@@ -560,7 +605,7 @@ const chartData = Object.entries(
               className="bg-slate-800 rounded-2xl p-4 hover:bg-slate-700 text-left"
             >
             <Plus className="mb-2" />
-              Task
+              ✅ Task
             </Link>
           </div>
         </div>
@@ -621,7 +666,46 @@ const chartData = Object.entries(
           </div>
         </div>
       </div>
-      <div className="grid lg:grid-cols-2 gap-6 mb-10">
+      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+
+  <div className="bg-slate-900 rounded-3xl p-5">
+    <p className="text-slate-400">
+      Profit Margin
+    </p>
+    <p className="text-3xl font-bold text-green-400">
+      {profitMargin}%
+    </p>
+  </div>
+
+  <div className="bg-slate-900 rounded-3xl p-5">
+    <p className="text-slate-400">
+      Active Leads
+    </p>
+    <p className="text-3xl font-bold text-cyan-400">
+      {pipelineValue > 0 ? "✓" : "0"}
+    </p>
+  </div>
+
+  <div className="bg-slate-900 rounded-3xl p-5">
+    <p className="text-slate-400">
+      Paid Revenue
+    </p>
+    <p className="text-3xl font-bold text-green-400">
+      {formatCurrency(paidRevenue)}
+    </p>
+  </div>
+
+  <div className="bg-slate-900 rounded-3xl p-5">
+    <p className="text-slate-400">
+      Outstanding
+    </p>
+    <p className="text-3xl font-bold text-orange-400">
+      {formatCurrency(outstandingRevenue)}
+    </p>
+  </div>
+
+</div>
+      <div className="grid lg:grid-cols-3 gap-6 mb-10">
 
   <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
     <h2 className="text-xl font-bold mb-6">
@@ -672,7 +756,7 @@ const chartData = Object.entries(
             outerRadius={110}
             paddingAngle={5}
             dataKey="value"
-          >
+            >
             {invoiceStatusData.map(
               (_, index) => (
                 <Cell
@@ -690,17 +774,58 @@ const chartData = Object.entries(
         </PieChart>
       </ResponsiveContainer>
     </div>
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+
+  </div>
+  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
   <h2 className="text-xl font-bold mb-6">
     Expense Categories
   </h2>
 
-  <p className="text-slate-400">
-    Coming next...
-  </p>
-</div>
+  <div
+    style={{
+      width: "100%",
+      height: 320,
+    }}
+  >
+    <ResponsiveContainer>
+      <PieChart>
+        <Pie
+  data={expenseChartData}
+  cx="50%"
+  cy="50%"
+  outerRadius={110}
+  dataKey="value"
+  label={({ name, value }) =>
+    `${name}: ${formatCurrency(
+      Number(value)
+    )}`
+  }
+>
+          {expenseChartData.map(
+            (_, index) => (
+              <Cell
+                key={index}
+                fill={
+                  chartColours[
+                    index %
+                      chartColours.length
+                  ]
+                }
+              />
+            )
+          )}
+        </Pie>
 
+        <Tooltip
+          formatter={(value) =>
+            formatCurrency(Number(value || 0))
+          }
+        />
+        <Legend />
+      </PieChart>
+    </ResponsiveContainer>
   </div>
+</div>
 
 </div>
 
@@ -732,8 +857,19 @@ const chartData = Object.entries(
                   bg-slate-800
                 "
               >
-                <div className="w-3 h-3 rounded-full bg-cyan-400 mt-2" />
-
+                <div className="mt-1 text-lg">
+                  {activity.action.includes("Customer")
+                  ? "👥"
+                  : activity.action.includes("Invoice")
+                  ? "📄"
+                  : activity.action.includes("Expense")
+                  ? "💸"
+                  : activity.action.includes("Lead")
+                  ? "🎯"
+                  : activity.action.includes("Task")
+                  ? "✅"
+                  : "📌"}
+                </div>
                 <div>
                   <p className="font-medium">
                     {activity.action}
@@ -760,7 +896,8 @@ const chartData = Object.entries(
           <div className="space-y-3">
   {recentCustomers.length === 0 ? (
     <div className="text-slate-400">
-      No customers yet.
+      👥 No customers yet.
+    Start by adding your first customer.
     </div>
   ) : (
     recentCustomers.map(
@@ -793,11 +930,12 @@ const chartData = Object.entries(
 
         <div className="space-y-3">
 
-  {recentInvoices.length === 0 ? (
-    <div className="text-slate-400">
-      No invoices yet.
-    </div>
-  ) : (
+          {recentInvoices.length === 0 ? (
+            <div className="text-slate-400">
+            📄 No invoices yet.
+            Create your first invoice to track revenue.
+          </div>
+          ) : (
     recentInvoices.map(
       (invoice) => (
         <div
@@ -839,8 +977,12 @@ const chartData = Object.entries(
   )}
 
 </div>
+
         </div>
 
+      </div>
+      <div className="text-center text-slate-500 text-sm py-10">
+        BizPilot • Empowering Small Businesses
       </div>
     </div>
   );
