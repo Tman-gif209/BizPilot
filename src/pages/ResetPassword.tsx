@@ -19,21 +19,30 @@ export default function ResetPassword() {
     useState<boolean | null>(null);
 
   useEffect(() => {
-    async function checkSession() {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session) {
-        setLinkValid(false);
-        return;
+  const {
+    data: authListener,
+  } = supabase.auth.onAuthStateChange(
+    (event, session) => {
+      if (
+        event === "PASSWORD_RECOVERY" ||
+        session
+      ) {
+        setLinkValid(true);
       }
-
-      setLinkValid(true);
     }
+  );
 
-    checkSession();
-  }, []);
+  const timeout = setTimeout(() => {
+    setLinkValid((current) =>
+      current === null ? false : current
+    );
+  }, 3000);
+
+  return () => {
+    clearTimeout(timeout);
+    authListener.subscription.unsubscribe();
+  };
+}, []);
 
   const passwordChecks = {
     length: password.length >= 8,
@@ -147,7 +156,13 @@ export default function ResetPassword() {
 
     setPasswordUpdated(true);
   }
-
+  if (linkValid === null) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">
+        Checking reset link...
+      </div>
+    );
+  }
   if (linkValid === false) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-6">
