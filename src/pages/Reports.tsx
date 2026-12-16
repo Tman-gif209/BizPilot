@@ -12,6 +12,10 @@ import {
   Tooltip,
   BarChart,
   Bar,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
 } from "recharts";
 
 interface MonthlyData {
@@ -36,10 +40,22 @@ export default function Reports() {
   const [customerGrowthData, setCustomerGrowthData] = useState<
     CustomerGrowthData[]
   >([]);
+  const [businessHealth, setBusinessHealth] =
+  useState(60);
 
   const [pipelineStageData, setPipelineStageData] = useState<
     PipelineStageData[]
   >([]);
+  const [funnelData, setFunnelData] = useState<
+  {
+    stage: string;
+    count: number;
+  }[]
+>([]);
+  const [invoiceStatusData, setInvoiceStatusData] =
+    useState<any[]>([]);
+  const [expenseCategoryData, setExpenseCategoryData] =
+    useState<any[]>([]);
 
   const [monthlyRevenue, setMonthlyRevenue] = useState(0);
   const [monthlyExpenses, setMonthlyExpenses] = useState(0);
@@ -49,6 +65,8 @@ export default function Reports() {
   const [leadConversion, setLeadConversion] = useState(0);
   const [openLeads, setOpenLeads] = useState(0);
   const [customerGrowth, setCustomerGrowth] = useState(0);
+  
+
 
   useEffect(() => {
     loadReports();
@@ -85,6 +103,53 @@ export default function Reports() {
       );
       return;
     }
+
+    const invoiceStatusMap: Record<
+  string,
+  number
+> = {};
+
+invoices?.forEach((invoice: any) => {
+  const status =
+    invoice.status || "Draft";
+
+  invoiceStatusMap[status] =
+    (invoiceStatusMap[status] || 0) + 1;
+});
+
+const invoiceStatusChart =
+  Object.entries(
+    invoiceStatusMap
+  ).map(([name, value]) => ({
+    name,
+    value,
+  }));
+
+const expenseCategoryMap: Record<
+  string,
+  number
+> = {};
+
+expenses?.forEach((expense: any) => {
+  const category =
+    expense.category || "Other";
+
+  expenseCategoryMap[category] =
+    (expenseCategoryMap[
+      category
+    ] || 0) +
+    Number(
+      expense.amount || 0
+    );
+});
+
+const expenseChart =
+  Object.entries(
+    expenseCategoryMap
+  ).map(([name, value]) => ({
+    name,
+    value,
+  }));
 
     const monthlyMap: Record<
       string,
@@ -203,6 +268,41 @@ export default function Reports() {
       currentMonthRevenue -
         currentMonthExpenses
     );
+
+    let health = 60;
+
+if (
+  currentMonthRevenue >
+  currentMonthExpenses
+) {
+  health += 20;
+}
+
+if (
+  currentMonthRevenue > 0
+) {
+  health += 10;
+}
+
+if (
+  currentMonthExpenses <
+  currentMonthRevenue
+) {
+  health += 10;
+}
+
+setBusinessHealth(
+  Math.min(health, 100)
+);
+
+
+    setInvoiceStatusData(
+      invoiceStatusChart
+    );
+
+    setExpenseCategoryData(
+      expenseChart
+    );
   }
 
   async function loadLeadMetrics() {
@@ -288,6 +388,27 @@ export default function Reports() {
             0
           ),
       }));
+
+    const funnelStages = [
+  "New",
+  "Qualified",
+  "Proposal",
+  "Negotiation",
+  "Won",
+];
+
+const funnelChart =
+  funnelStages.map((stage) => ({
+    stage,
+    count: leads.filter(
+      (lead) =>
+        lead.status === stage
+    ).length,
+  }));
+
+setFunnelData(
+  funnelChart
+);
 
     setPipelineStageData(
       stageData
@@ -559,23 +680,25 @@ export default function Reports() {
         </div>
 
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-          <div className="mb-4">
-            <h2 className="text-xl font-bold">
-              Pipeline Health
-            </h2>
-          </div>
 
-          <div>
-            <p className="text-3xl font-bold text-purple-400">
-              {
-                pipelineStageData.filter(
-                  (s) =>
-                    s.value > 0
-                ).length
-              }
-            </p>
-          </div>
-        </div>
+  <div className="mb-4">
+    <h2 className="text-xl font-bold">
+      Business Health
+    </h2>
+  </div>
+
+  <div>
+    <p className="text-4xl font-bold text-cyan-400">
+      {businessHealth}/100
+    </p>
+
+    <p className="text-slate-400 mt-2">
+      Based on revenue,
+      profit and cash flow.
+    </p>
+  </div>
+
+</div>
       </div>
 
       {/* EXECUTIVE SUMMARY */}
@@ -632,108 +755,155 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* REVENUE TREND */}
+      {/* BUSINESS PERFORMANCE */}
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-        <div className="mb-4">
-          <h2 className="text-xl font-bold">
-            Revenue Trend
-          </h2>
-        </div>
+<div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
 
-        <div className="h-[350px]">
-          <ResponsiveContainer
-            width="100%"
-            height="100%"
+  <div className="mb-4">
+    <h2 className="text-xl font-bold">
+      Business Performance
+    </h2>
+  </div>
+
+  <div className="h-[450px]">
+
+    <ResponsiveContainer
+      width="100%"
+      height="100%"
+    >
+
+      <LineChart
+        data={monthlyData}
+      >
+
+        <CartesianGrid
+          strokeDasharray="3 3"
+        />
+
+        <XAxis
+          dataKey="month"
+        />
+
+        <YAxis />
+
+        <Tooltip />
+
+        <Legend />
+
+        <Line
+          type="monotone"
+          dataKey="revenue"
+          stroke="#22c55e"
+          strokeWidth={3}
+          name="Revenue"
+        />
+
+        <Line
+          type="monotone"
+          dataKey="expenses"
+          stroke="#ef4444"
+          strokeWidth={3}
+          name="Expenses"
+        />
+
+        <Line
+          type="monotone"
+          dataKey="profit"
+          stroke="#3b82f6"
+          strokeWidth={3}
+          name="Profit"
+        />
+
+      </LineChart>
+
+    </ResponsiveContainer>
+
+  </div>
+
+</div>
+      
+      <div className="grid md:grid-cols-2 gap-6">
+
+  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+    <h2 className="text-xl font-bold mb-4">
+      Invoice Status
+    </h2>
+
+    <div className="h-[350px]">
+      <ResponsiveContainer>
+        <PieChart>
+          <Pie
+            data={invoiceStatusData}
+            innerRadius={70}
+            outerRadius={110}
+            dataKey="value"
           >
-            <LineChart
-              data={monthlyData}
-            >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
+            {invoiceStatusData.map(
+              (_, index) => (
+                <Cell
+                  key={index}
+                  fill={
+                    [
+                      "#22c55e",
+                      "#f59e0b",
+                      "#ef4444",
+                      "#3b82f6",
+                    ][index % 4]
+                  }
+                />
+              )
+            )}
+          </Pie>
 
-              <Line
-                type="monotone"
-                dataKey="revenue"
-                stroke="#10b981"
-                strokeWidth={3}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+          <Tooltip />
+          <Legend />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  </div>
 
-      {/* EXPENSE TREND */}
+  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+    <h2 className="text-xl font-bold mb-4">
+      Expense Categories
+    </h2>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-        <div className="mb-4">
-          <h2 className="text-xl font-bold">
-            Expense Trend
-          </h2>
-        </div>
-
-        <div className="h-[350px]">
-          <ResponsiveContainer
-            width="100%"
-            height="100%"
+    <div className="h-[350px]">
+      <ResponsiveContainer>
+        <PieChart>
+          <Pie
+            data={expenseCategoryData}
+            innerRadius={70}
+            outerRadius={110}
+            dataKey="value"
           >
-            <LineChart
-              data={monthlyData}
-            >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
+            {expenseCategoryData.map(
+              (_, index) => (
+                <Cell
+                  key={index}
+                  fill={
+                    [
+                      "#3b82f6",
+                      "#8b5cf6",
+                      "#14b8a6",
+                      "#f97316",
+                      "#22c55e",
+                      "#ef4444",
+                    ][index % 6]
+                  }
+                />
+              )
+            )}
+          </Pie>
 
-              <Line
-                type="monotone"
-                dataKey="expenses"
-                stroke="#ef4444"
-                strokeWidth={3}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+          <Tooltip />
+          <Legend />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  </div>
 
-      {/* PROFIT TREND */}
+</div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-        <div className="mb-4">
-          <h2 className="text-xl font-bold">
-            Profit Trend
-          </h2>
-        </div>
-
-        <div className="h-[350px]">
-          <ResponsiveContainer
-            width="100%"
-            height="100%"
-          >
-            <BarChart
-              data={monthlyData}
-            >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-
-              <Bar
-                dataKey="profit"
-                fill="#3b82f6"
-                radius={[
-                  6,
-                  6,
-                  0,
-                  0,
-                ]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
 
       {/* PIPELINE BREAKDOWN */}
 
@@ -808,6 +978,45 @@ export default function Reports() {
           </ResponsiveContainer>
         </div>
       </div>
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+
+  <h2 className="text-xl font-bold mb-4">
+    Sales Funnel
+  </h2>
+
+  <div className="h-[350px]">
+
+    <ResponsiveContainer
+      width="100%"
+      height="100%"
+    >
+      <BarChart
+        layout="vertical"
+        data={funnelData}
+      >
+        <CartesianGrid
+          strokeDasharray="3 3"
+        />
+
+        <XAxis type="number" />
+
+        <YAxis
+          type="category"
+          dataKey="stage"
+        />
+
+        <Tooltip />
+
+        <Bar
+          dataKey="count"
+          fill="#ec4899"
+        />
+      </BarChart>
+    </ResponsiveContainer>
+
+  </div>
+
+</div>
     </div>
   );
 }
