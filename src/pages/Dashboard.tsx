@@ -39,7 +39,7 @@ export default function Dashboard() {
         supabase.from("expenses").select("*").eq("user_id", id),
         supabase.from("leads").select("*").eq("user_id", id),
         supabase.from("activities").select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(10),
-        supabase.from("customers").select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(5),
+        supabase.from("customers").select("*").eq("user_id", id).limit(5),
         supabase.from("invoices").select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(5),
       ]);
       const results = [customersResult, invoicesResult, expensesResult, leadsResult, activitiesResult, recentCustomersResult, recentInvoicesResult];
