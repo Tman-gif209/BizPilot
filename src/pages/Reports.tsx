@@ -4,7 +4,7 @@ import { formatCurrency } from "../utils/currency";
 import { generateReportPdf } from "../utils/generateReportPDF";
 import {
   ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis,
-  Tooltip, BarChart, Bar, PieChart, Pie, Cell, Legend,
+  Tooltip, BarChart, Bar, PieChart, Pie, Cell, Legend, LabelList,
 } from "recharts";
 
 type Invoice = { amount: number; status: string; created_at?: string };
@@ -37,6 +37,24 @@ const monthKey = (value?: string) => {
 };
 const currentMonthKey = () => monthKey(new Date().toISOString()) || "";
 const shortMoney = (value: number) => value >= 1000000 ? `${(value / 1000000).toFixed(1)}m` : value >= 1000 ? `${(value / 1000).toFixed(0)}k` : String(Math.round(value));
+const pieCountLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, value, percent }: any) => {
+  if (!value || !percent || percent < 0.055) return null;
+  const angle = -Number(midAngle) * Math.PI / 180;
+  const radius = (Number(innerRadius) + Number(outerRadius)) / 2;
+  return <text x={Number(cx) + radius * Math.cos(angle)} y={Number(cy) + radius * Math.sin(angle)}
+    fill="#ffffff" fontSize={13} fontWeight={700} textAnchor="middle" dominantBaseline="central">
+    {value} ({Math.round(Number(percent) * 100)}%)
+  </text>;
+};
+const pieMoneyLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, value, percent }: any) => {
+  if (!value || !percent || percent < 0.055) return null;
+  const angle = -Number(midAngle) * Math.PI / 180;
+  const radius = (Number(innerRadius) + Number(outerRadius)) / 2;
+  return <text x={Number(cx) + radius * Math.cos(angle)} y={Number(cy) + radius * Math.sin(angle)}
+    fill="#ffffff" fontSize={12} fontWeight={700} textAnchor="middle" dominantBaseline="central">
+    {shortMoney(Number(value))}
+  </text>;
+};
 const panel = "min-w-0 rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-6";
 
 function ChartPanel({ title, hasData, children }: { title: string; hasData: boolean; children: ReactNode }) {
@@ -199,9 +217,9 @@ export default function Reports() {
             <YAxis tick={axisStyle} tickFormatter={shortMoney} width={55} />
             <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatCurrency(Number(value))} />
             <Legend wrapperStyle={{ fontSize: 11 }} />
-            <Line type="monotone" dataKey="revenue" stroke="#34d399" name="Revenue" strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="expenses" stroke="#fb7185" name="Expenses" strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="profit" stroke="#38bdf8" name="Profit" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="revenue" stroke="#34d399" name="Revenue" strokeWidth={2} dot={{ r: 3 }}><LabelList dataKey="revenue" position="top" formatter={(v: unknown) => shortMoney(Number(v))} fill="#6ee7b7" fontSize={10} /></Line>
+            <Line type="monotone" dataKey="expenses" stroke="#fb7185" name="Expenses" strokeWidth={2} dot={{ r: 3 }}><LabelList dataKey="expenses" position="bottom" formatter={(v: unknown) => shortMoney(Number(v))} fill="#fda4af" fontSize={10} /></Line>
+            <Line type="monotone" dataKey="profit" stroke="#38bdf8" name="Profit" strokeWidth={2} dot={{ r: 3 }} />
           </LineChart>
         </ResponsiveContainer>
       </ChartPanel>
@@ -209,7 +227,7 @@ export default function Reports() {
         <ChartPanel title="Invoice Status" hasData={report.statuses.length > 0}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <PieChart>
-              <Pie data={report.statuses} dataKey="value" nameKey="name" cx="50%" cy="43%" innerRadius="35%" outerRadius="65%">
+              <Pie data={report.statuses} dataKey="value" nameKey="name" cx="50%" cy="43%" innerRadius="35%" outerRadius="65%" label={pieCountLabel} labelLine={false}>
                 {report.statuses.map((slice, index) => <Cell key={slice.name} fill={COLORS[index % COLORS.length]} />)}
               </Pie>
               <Tooltip contentStyle={tooltipStyle} />
@@ -220,7 +238,7 @@ export default function Reports() {
         <ChartPanel title="Expense Categories" hasData={report.categories.length > 0}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <PieChart>
-              <Pie data={report.categories} dataKey="value" nameKey="name" cx="50%" cy="43%" innerRadius="35%" outerRadius="65%">
+              <Pie data={report.categories} dataKey="value" nameKey="name" cx="50%" cy="43%" innerRadius="35%" outerRadius="65%" label={pieMoneyLabel} labelLine={false}>
                 {report.categories.map((slice, index) => <Cell key={slice.name} fill={COLORS[index % COLORS.length]} />)}
               </Pie>
               <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatCurrency(Number(value))} />
@@ -231,12 +249,12 @@ export default function Reports() {
       </div>
       <ChartPanel title="Pipeline Value by Stage" hasData={report.stages.some((stage) => stage.value > 0)}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <BarChart data={report.stages} layout="vertical" margin={{ top: 0, right: 8, left: 8, bottom: 0 }}>
+          <BarChart data={report.stages} layout="vertical" margin={{ top: 0, right: 42, left: 8, bottom: 0 }}>
             <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
             <XAxis type="number" tick={axisStyle} tickFormatter={shortMoney} />
             <YAxis type="category" dataKey="stage" width={105} tick={{ ...axisStyle, fontSize: 10 }} />
             <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatCurrency(Number(value))} />
-            <Bar dataKey="value" fill="#a78bfa" radius={[0, 5, 5, 0]} />
+            <Bar dataKey="value" fill="#a78bfa" radius={[0, 5, 5, 0]}><LabelList dataKey="value" position="right" formatter={(v: unknown) => shortMoney(Number(v))} fill="#e2e8f0" fontSize={11} /></Bar>
           </BarChart>
         </ResponsiveContainer>
       </ChartPanel>
@@ -248,18 +266,18 @@ export default function Reports() {
               <XAxis dataKey="month" tick={axisStyle} minTickGap={12} />
               <YAxis allowDecimals={false} tick={axisStyle} width={55} />
               <Tooltip contentStyle={tooltipStyle} />
-              <Line type="monotone" dataKey="customers" name="New customers" stroke="#a78bfa" strokeWidth={2} />
+              <Line type="monotone" dataKey="customers" name="New customers" stroke="#a78bfa" strokeWidth={2}><LabelList dataKey="customers" position="top" fill="#ddd6fe" fontSize={11} /></Line>
             </LineChart>
           </ResponsiveContainer>
         </ChartPanel>
         <ChartPanel title="Sales Funnel" hasData={report.stages.some((stage) => stage.count > 0)}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <BarChart data={report.stages.filter((stage) => stage.stage !== "Lost")} layout="vertical" margin={{ top: 0, right: 8, left: 8, bottom: 0 }}>
+            <BarChart data={report.stages.filter((stage) => stage.stage !== "Lost")} layout="vertical" margin={{ top: 0, right: 42, left: 8, bottom: 0 }}>
               <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
               <XAxis type="number" allowDecimals={false} tick={axisStyle} />
               <YAxis type="category" dataKey="stage" width={105} tick={{ ...axisStyle, fontSize: 10 }} />
               <Tooltip contentStyle={tooltipStyle} />
-              <Bar dataKey="count" fill="#f472b6" radius={[0, 5, 5, 0]} />
+              <Bar dataKey="count" fill="#f472b6" radius={[0, 5, 5, 0]}><LabelList dataKey="count" position="right" fill="#e2e8f0" fontSize={12} /></Bar>
             </BarChart>
           </ResponsiveContainer>
         </ChartPanel>
