@@ -1,317 +1,195 @@
-import { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabase";
-
-
 import {
-  BarChart3,
-  Users,
-  FileText,
-  Wallet,
-  Target,
-  CheckSquare,
-  TrendingUp,
-  Settings,
-  LogOut,
-  Menu,
-  X,
-  Rocket,
+  BarChart3, Users, FileText, Wallet, Target, CheckSquare,
+  TrendingUp, Settings, LogOut, Menu, X, Rocket,
 } from "lucide-react";
+
+const navItems = [
+  { path: "/dashboard", label: "Dashboard", Icon: BarChart3 },
+  { path: "/customers", label: "Customers", Icon: Users },
+  { path: "/invoices", label: "Invoices", Icon: FileText },
+  { path: "/expenses", label: "Expenses", Icon: Wallet },
+  { path: "/leads", label: "Leads", Icon: Target },
+  { path: "/tasks", label: "Tasks", Icon: CheckSquare },
+  { path: "/reports", label: "Reports", Icon: TrendingUp },
+  { path: "/settings", label: "Settings", Icon: Settings },
+];
 
 export default function Sidebar() {
   const navigate = useNavigate();
-
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [user, setUser] = useState<any>(null)
-    useEffect(() => {
-      supabase.auth.getUser().then(({ data }) => {
-        setUser(data.user);
-      });
-    }, []);
+  const [fullName, setFullName] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobilePanelRef = useRef<HTMLElement>(null);
+  const previousOpen = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getUser().then(({ data }) => {
+      if (active) setFullName(String(data.user?.user_metadata?.full_name || data.user?.email || ""));
+    });
+    return () => { active = false; };
+  }, []);
+
+  // Close the drawer after navigating, including browser Back/Forward.
+  useEffect(() => { setMobileOpen(false); }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) {
+      if (previousOpen.current) menuButtonRef.current?.focus();
+      previousOpen.current = false;
+      return;
+    }
+    previousOpen.current = true;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const panel = mobilePanelRef.current;
+    const firstLink = panel?.querySelector<HTMLAnchorElement>("a[href]");
+    firstLink?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !panel) return;
+      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+      }
+    }
+    function onDesktop(event: MediaQueryListEvent) {
+      if (event.matches) setMobileOpen(false);
+    }
+    const desktop = window.matchMedia("(min-width: 768px)");
+    desktop.addEventListener("change", onDesktop);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      desktop.removeEventListener("change", onDesktop);
+    };
+  }, [mobileOpen]);
 
   async function handleLogout() {
-    navigate("/logout");
-    await supabase.auth.signOut();
-  };
-
-
-  const navItems = [
-    {
-      path: "/dashboard",
-      label: "Dashboard",
-      icon: <BarChart3 size={20} />,
-    },
-    {
-      path: "/customers",
-      label: "Customers",
-      icon: <Users size={20} />,
-    },
-    {
-      path: "/invoices",
-      label: "Invoices",
-      icon: <FileText size={20} />,
-    },
-    {
-      path: "/expenses",
-      label: "Expenses",
-      icon: <Wallet size={20} />,
-    },
-    {
-      path: "/leads",
-      label: "Leads",
-      icon: <Target size={20} />,
-    },
-    {
-      path: "/tasks",
-      label: "Tasks",
-      icon: <CheckSquare size={20} />,
-    },
-    {
-      path: "/reports",
-      label: "Reports",
-      icon: <TrendingUp size={20} />,
-    },
-    {
-      path: "/settings",
-      label: "Settings",
-      icon: <Settings size={20} />,
-    },
-  ];
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setMobileOpen(false);
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Logout failed", error);
+      setLogoutError("Could not sign out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    isActive
-      ? `
-        bg-gradient-to-r
-        from-blue-600
-        to-cyan-500
-        text-white
-        shadow-lg
-        shadow-blue-500/20
-        rounded-xl
-        px-4
-        py-3
-        flex
-        items-center
-        gap-3
-      `
-      : `
-        text-slate-400
-        hover:text-white
-        hover:bg-slate-800
-        rounded-xl
-        px-4
-        py-3
-        flex
-        items-center
-        gap-3
-        transition-all
-      `;
+    `flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${
+      isActive
+        ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg shadow-blue-500/20"
+        : "text-slate-300 hover:bg-slate-800 hover:text-white"
+    }`;
+
+  const links = (isMobile: boolean) => navItems.map(({ path, label, Icon }) => (
+    <NavLink key={path} to={path} end className={navClass}
+      title={!isMobile && collapsed ? label : undefined}
+      aria-label={!isMobile && collapsed ? label : undefined}
+      onClick={isMobile ? () => setMobileOpen(false) : undefined}>
+      <Icon size={20} className="shrink-0" aria-hidden="true" />
+      {(isMobile || !collapsed) && <span className="min-w-0 truncate">{label}</span>}
+    </NavLink>
+  ));
 
   return (
     <>
-      {/* Mobile Top Bar */}
-
-      <div className="md:hidden sticky top-0 z-40 bg-slate-950 border-b border-slate-800">
-        <div className="flex items-center justify-between px-4 py-4">
-          <div className="flex items-center gap-3">
-
-            <img
-              src="/logo.png"
-              alt="BizPilot"
-              className="h-10 w-10 object-contain"
-            />
-
-             {!collapsed && (
-              <h1 className="text-3xl font-bold text-white">
-                BizPilot
-              </h1>
-             )}
-
+      {/* Visible only below Tailwind's md breakpoint (768px). */}
+      <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-slate-800 bg-slate-950 px-4 text-white md:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <Rocket size={25} className="shrink-0 text-cyan-400" aria-hidden="true" />
+          <span className="truncate text-xl font-bold">BizPilot</span>
         </div>
+        <button ref={menuButtonRef} type="button" aria-label="Open navigation menu"
+          aria-controls="bizpilot-mobile-navigation" aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen(true)}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
+          <Menu size={25} aria-hidden="true" />
+        </button>
+      </header>
 
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="text-slate-300"
-          >
-            <Menu />
+      {mobileOpen && <button type="button" aria-label="Close navigation menu"
+        tabIndex={-1} onClick={() => setMobileOpen(false)}
+        className="fixed inset-0 z-40 bg-black/75 md:hidden" />}
+
+      <aside ref={mobilePanelRef} id="bizpilot-mobile-navigation"
+        role="dialog" aria-modal={mobileOpen ? "true" : undefined} aria-label="BizPilot navigation"
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(20rem,calc(100vw-2rem))] max-w-full flex-col border-r border-slate-800 bg-slate-950 text-white shadow-2xl transition-transform duration-300 ease-out md:hidden ${mobileOpen ? "translate-x-0" : "-translate-x-full pointer-events-none"}`}>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800 p-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <Rocket size={23} className="shrink-0 text-cyan-400" aria-hidden="true" />
+            <span className="truncate text-xl font-bold">BizPilot</span>
+          </div>
+          <button type="button" aria-label="Close menu" onClick={() => setMobileOpen(false)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
+            <X size={24} aria-hidden="true" />
           </button>
         </div>
-      </div>
-
-      {/* Mobile Overlay */}
-
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 bg-black/70 z-40 md:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
-
-      {/* Mobile Sidebar */}
-
-      <aside
-        className={`
-          fixed top-0 left-0 h-dvh w-[min(20rem,100vw)] overflow-y-auto
-          bg-slate-950
-          border-r border-slate-800
-          z-50
-          transition-transform
-          duration-300
-          md:hidden
-          ${
-            mobileOpen
-              ? "translate-x-0"
-              : "-translate-x-full"
-          }
-        `}
-      >
-        <div className="p-6">
-          <div className="flex justify-between items-center mb-10">
-            <div>
-              <h1 className="text-3xl font-bold text-white">
-                BizPilot
-              </h1>
-
-              <p className="text-slate-400 text-sm">
-                Business Operating System
-              </p>
-            </div>
-
-            <button
-              onClick={() => setMobileOpen(false)}
-              className="text-slate-400"
-            >
-              <X />
-            </button>
-          </div>
-
-          <nav className="flex flex-col gap-2">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={navClass}
-                onClick={() => setMobileOpen(false)}
-              >
-                {item.icon}
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <button
-            onClick={handleLogout}
-            className="
-              mt-8
-              w-full
-              rounded-xl
-              bg-red-600
-              py-3
-              text-white
-              hover:bg-red-700
-              transition-all
-            "
-          >
-            Logout
+        <nav aria-label="Mobile navigation" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-4 py-5">
+          {links(true)}
+        </nav>
+        <div className="shrink-0 border-t border-slate-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {fullName && <p className="mb-3 break-words text-xs text-slate-400">Signed in as {fullName}</p>}
+          {logoutError && <p role="alert" className="mb-2 text-sm text-red-300">{logoutError}</p>}
+          <button type="button" disabled={loggingOut} onClick={() => void handleLogout()}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-3 font-medium hover:bg-red-800 disabled:opacity-50">
+            <LogOut size={18} aria-hidden="true" />{loggingOut ? "Signing out..." : "Logout"}
           </button>
         </div>
       </aside>
 
-      {/* Desktop Sidebar */}
-
-      <aside
-        className={`
-          hidden
-          md:flex
-          flex-col
-          min-h-screen
-          sticky
-          top-0
-          bg-slate-950
-          border-r
-          border-slate-800
-          transition-all
-          duration-300
-          ${collapsed ? "w-24" : "w-72"}
-        `}
-      >
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-10">
-            {!collapsed && (
-              <div>
-                <div className="flex items-center gap-2">
-                  <Rocket
-                    className="text-cyan-400"
-                    size={24}
-                  />
-
-                  <h1 className="text-3xl font-bold text-white">
-                    BizPilot
-                  </h1>
-                </div>
-
-                <p className="text-slate-400 text-sm mt-3">
-                  Run your business smarter.
-                </p>
-              </div>
-            )}
-
-            <button
-              onClick={() => setCollapsed(!collapsed)}
-              className="text-slate-400 hover:text-white"
-            >
-              <Menu />
-            </button>
-          </div>
-
-          <nav className="flex flex-col gap-2">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={navClass}
-              >
-                {item.icon}
-
-                {!collapsed && item.label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
-
-        <div className="mt-6 p-4 rounded-2xl bg-slate-800 border border-slate-700">
-              <p className="text-xs text-slate-400">
-                Signed in as
-              </p>
-
-              <p className="text-sm font-medium text-white">
-                {user?.user_metadata?.full_name}
-              </p>
+      {/* Desktop sidebar: keep the existing expanded/collapsed behavior. */}
+      <aside className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto border-r border-slate-800 bg-slate-950 text-white transition-[width] duration-300 md:flex ${collapsed ? "w-20" : "w-72"}`}>
+        <div className="flex items-start justify-between gap-2 p-4 pt-6">
+          {!collapsed && <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <Rocket size={23} className="shrink-0 text-cyan-400" aria-hidden="true" />
+              <h1 className="truncate text-2xl font-bold">BizPilot</h1>
             </div>
-
-        <div className="mt-auto p-6 border-t border-slate-800">
-          <button
-            onClick={handleLogout}
-            className="
-              w-full
-              rounded-xl
-              bg-gradient-to-r
-              from-red-600
-              to-red-500
-              py-3
-              text-white
-              hover:scale-[1.02]
-              transition-all
-              flex
-              items-center
-              justify-center
-              gap-2
-            "
-          >
-            <LogOut size={18} />
-
-            {!collapsed && "Logout"}
+            <p className="mt-3 text-xs text-slate-400">Run your business smarter.</p>
+          </div>}
+          <button type="button" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
+            <Menu size={23} aria-hidden="true" />
+          </button>
+        </div>
+        <nav aria-label="Desktop navigation" className="flex flex-1 flex-col gap-2 px-3 py-6">
+          {links(false)}
+        </nav>
+        <div className="border-t border-slate-800 p-3">
+          {!collapsed && <p className="mb-3 break-words px-2 text-xs text-slate-400">Signed in as {fullName || "User"}</p>}
+          {logoutError && !collapsed && <p role="alert" className="mb-2 text-xs text-red-300">{logoutError}</p>}
+          <button type="button" disabled={loggingOut} onClick={() => void handleLogout()}
+            aria-label={collapsed ? "Logout" : undefined} title={collapsed ? "Logout" : undefined}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-700 px-3 py-3 font-medium hover:bg-red-800 disabled:opacity-50">
+            <LogOut size={18} aria-hidden="true" />{!collapsed && (loggingOut ? "Signing out..." : "Logout")}
           </button>
         </div>
       </aside>
