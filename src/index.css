@@ -26,3 +26,10 @@ video,
 canvas {
   max-width: 100%;
 }
+/* BizPilot: improve small-screen sizing without hiding content */
+html, body, #root { width: 100%; max-width: 100%; }
+body { overflow-x: clip; }
+button, input, select, textarea { font: inherit; }
+@media (max-width: 767px) {
+  button, input, select, textarea { min-height: 44px; }
+}
